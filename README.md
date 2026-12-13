@@ -19,7 +19,7 @@ Our goal is to help schools, independent developers and small labs decide whethe
 [![Interactive lab preview with synthetic example data. Open the live viewer.](assets/preview.png)](https://risingrode.github.io/AgentBench-GPU/)
 
 1. [Open the viewer](https://risingrode.github.io/AgentBench-GPU/) or save [the single HTML file](https://github.com/Risingrode/AgentBench-GPU/raw/refs/heads/main/docs/index.html) and open it in a browser. It runs offline.
-2. Switch between speed, latency and memory. Enter a GPU hourly rate to see the warm inference cost.
+2. Hover, tap or use the arrow keys to compare individual rounds. Switch between speed, latency and memory. Enter a GPU hourly rate to see the warm inference cost.
 3. Choose **Load JSON** to inspect one or more worker sessions locally. The viewer checks the experimental schedule, flags duplicate sessions and rejects incompatible runs within a comparison. **Export CSV** saves the selected session.
 
 ## Estimate your own study

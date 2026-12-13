@@ -2,9 +2,9 @@
 
 ## 先看交互演示
 
-**[直接打开在线演示](https://risingrode.github.io/AgentBench-GPU/)**，也可以[下载单文件查看器](https://github.com/Risingrode/AgentBench-GPU/raw/refs/heads/main/docs/index.html)，保存后用 Edge 或 Chrome 本地打开，无需安装软件。首屏为模拟数据，不能用于申请材料中的实测结论。
+**[直接打开在线演示](https://risingrode.github.io/AgentBench-GPU/#zh)**，也可以[下载单文件查看器](https://github.com/Risingrode/AgentBench-GPU/raw/refs/heads/main/docs/index.html)，保存后用 Edge 或 Chrome 本地打开，无需安装软件。首屏为模拟数据，不能用于申请材料中的实测结论。
 
-- 选择 Speed、Latency 或 Memory，对比批量 1、4、8 的吞吐量、整批延迟和显存采样。
+- 选择吞吐量、延迟或显存，移动鼠标或轻触图表查看每一轮的测试值。右上角可切换语言。
 - 在右侧输入 GPU 每小时美元价格，估算每百万输出 token 的纯推理成本。切换实测会话后须重新输入。
 - 使用 Load JSON 导入一个或多个原始会话。文件仅在本机处理。三次匹配会话齐全后才会展示倍率中位数。Export CSV 导出当前会话。
 

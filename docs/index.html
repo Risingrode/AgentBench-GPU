@@ -1,311 +1,540 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#090a10">
+<meta name="description" content="Explore single-GPU inference benchmarks across batch sizes. Inspect trial-by-trial throughput, latency, memory and cost in your browser.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>AgentBench-GPU · Inference lab</title>
+<title>AgentBench GPU · Inference Explorer</title>
 <style>* {
   box-sizing: border-box;
 }
 :root {
-  --ink: #102e37;
-  --quiet: #52686e;
-  --line: #d8e1df;
-  --sea: #006f60;
-  --paper: #f4f7f6;
-  --mono: ui-monospace, Consolas, monospace;
+  --ink: #f3f4fa;
+  --sub: #a0a5b8;
+  --line: #272935;
+  --purple: #ad98ff;
+  --mint: #56dccc;
+  --amber: #ffaa68;
+  --monos: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: dark;
 }
 body {
   margin: 0;
-  font:
-    16px/1.45 Arial,
-    Helvetica,
-    sans-serif;
+  background: #090a10;
   color: var(--ink);
-  background: var(--paper);
+  font:
+    15px/1.5 Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
-header {
-  background: #102e37;
-  color: white;
-}
-nav,
-main {
-  width: min(1120px, 92%);
-  margin: auto;
-}
-nav,
-.nav,
-.brand,
-.row,
-.actions,
-.headline,
-.strip,
-footer,
-.callout {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-nav,
-.headline,
-.row,
-footer {
-  justify-content: space-between;
-}
-nav {
-  min-height: 68px;
-}
-a {
-  color: inherit;
-  text-decoration: none;
-}
-a:hover {
-  text-decoration: underline;
-}
-.nav {
-  font-size: 14px;
-  gap: 28px;
-  color: #d5e6e5;
-}
-.brand {
-  font-size: 20px;
-  letter-spacing: -0.8px;
-  font-weight: bold;
-  gap: 7px;
-}
-.brand svg {
-  color: #8feac9;
-}
-.brand span {
-  font: 600 12px var(--mono);
-  color: #93ebcd;
-  letter-spacing: 1px;
-}
-.headline {
-  margin: 38px 0 26px;
-  align-items: flex-end;
-}
-.eyebrow {
-  color: var(--sea);
-  font: 700 12px var(--mono);
-  letter-spacing: 1.7px;
+body:lang(zh) {
+  font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 h1,
 h2,
 p {
   margin: 0;
 }
-h1 {
-  font-size: clamp(34px, 4vw, 50px);
-  letter-spacing: -2px;
-  line-height: 1.15;
-  margin: 8px 0;
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 18px;
+  height: 18px;
+  flex: none;
 }
-h2 {
-  font-size: 21px;
-  letter-spacing: -0.6px;
+.defs {
+  display: none;
 }
-p,
-small,
-.sub,
-.cap,
-label {
-  color: var(--quiet);
+a {
+  color: inherit;
+  text-decoration: none;
 }
 button,
-input,
-select {
+select,
+input {
   font: inherit;
   color: inherit;
-  border: 1px solid #c8d5d2;
-  border-radius: 8px;
-  background: white;
-  padding: 10px 14px;
-  max-width: 100%;
+  min-width: 0;
+}
+button,
+select,
+summary {
+  cursor: pointer;
 }
 button {
-  cursor: pointer;
+  border-radius: 9px;
+  background: #161720;
+  border: 1px solid #313340;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
+  padding: 0 15px;
+  min-height: 40px;
+  white-space: nowrap;
+  transition:
+    background 0.16s,
+    color 0.16s;
 }
 button:hover {
-  background: #e4f1ec;
+  background: #222532;
 }
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 3px solid #f8ad45;
-}
-.primary {
-  background: var(--sea);
+a:hover {
   color: white;
-  padding: 13px 21px;
-  border: none;
 }
-.primary:hover {
-  background: #035247;
+:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 3px;
 }
-.strip {
-  padding: 12px 16px;
-  background: #e6edeb;
-  border-radius: 12px;
-  gap: 12px;
+[hidden] {
+  display: none !important;
+}
+nav,
+main,
+.intro {
+  width: min(1180px, 90%);
+  margin: auto;
+}
+nav,
+button,
+.nav,
+.nav a,
+.brand,
+.kicker,
+.toolbar,
+.chooser,
+.actions,
+.pick,
+.row,
+.cap,
+.legend,
+#key,
+.label,
+#tabs,
+.rate,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+nav,
+.toolbar,
+.row,
+.legend,
+footer {
+  justify-content: space-between;
+}
+header {
+  background: #0c0d14;
+  border-bottom: 1px solid #ffffff14;
+}
+nav {
+  height: 69px;
+}
+.brand {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.85px;
+  gap: 7px;
+}
+.brand svg {
+  color: #b39cff;
+  width: 35px;
+  height: 35px;
+}
+.brand b {
+  font: 600 11px var(--monos);
+  letter-spacing: 0.6px;
+  padding: 3px 6px;
+  background: #a88bff16;
+  border: 1px solid #b99fff42;
+  color: #cabbff;
+  border-radius: 5px;
+  margin-top: 2px;
+}
+.nav {
+  gap: 27px;
+  font-weight: 500;
   font-size: 14px;
+  color: #c7c9d5;
+}
+#language {
+  background: none;
+  border: none;
+  border-left: 1px solid #333543;
+  padding: 0 0 0 23px;
+  border-radius: 0;
+  min-height: 21px;
+}
+#language:hover {
+  color: white;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 73% 60%, #241a4840, transparent 50%);
+  overflow: hidden;
+}
+#wave {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  mask-image:
+    linear-gradient(90deg, transparent 39%, #000 54%, #000 96%, transparent),
+    linear-gradient(transparent, black 12%, black 83%, transparent);
+  mask-composite: intersect;
+}
+.intro {
+  padding: 43px 0 46px;
+}
+.kicker {
+  font: 600 11px/1.4 var(--monos);
+  letter-spacing: 2px;
+  color: #b69cff;
+}
+.kicker i {
+  width: 22px;
+  height: 2px;
+  background: #aa91ff;
+}
+h1 {
+  font-size: clamp(40px, 4.5vw, 64px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.055em;
+  margin: 10px 0 9px;
+}
+h1:lang(zh) {
+  letter-spacing: 0.01em;
+  font-size: clamp(36px, 4vw, 52px);
+  margin: 15px 0;
+}
+.intro p {
+  font-size: 16px;
+  color: #b3b6ca;
+  max-width: 55%;
+  text-wrap: balance;
+}
+.toolbar {
+  margin: 0 0 20px;
+  gap: 16px;
   flex-wrap: wrap;
 }
-#status {
-  background: #fff0cf;
-  color: #7b4703;
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-weight: bold;
+.chooser {
+  min-width: 0;
+  flex: 1;
+  gap: 14px;
 }
-#status.real {
-  background: #d4fbec;
-  color: #005648;
+.pick {
+  position: relative;
+  min-width: 0;
+}
+.pick svg {
+  position: absolute;
+  pointer-events: none;
+  color: #a9a9c3;
+  left: 12px;
+}
+.pick svg:last-child {
+  left: auto;
+  right: 12px;
+  width: 15px;
 }
 select {
-  max-width: 62%;
-  padding: 6px 9px;
-  font-weight: 600;
-}
-.private {
-  margin-left: auto;
-  color: var(--quiet);
+  appearance: none;
+  border: 1px solid #30313e;
+  border-radius: 9px;
+  padding: 0 37px;
+  height: 40px;
   font-size: 13px;
+  background: #12131d;
+  text-overflow: ellipsis;
+}
+#status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #d1bfff;
+  white-space: nowrap;
+}
+#status:before {
+  content: "";
+  height: 7px;
+  width: 7px;
+  background: #b498ff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #b193ff15;
+  margin-left: 4px;
+}
+#status.real {
+  color: var(--mint);
+}
+#status.real:before {
+  background: var(--mint);
+}
+.primary {
+  background: #b59bff;
+  color: #160e28;
+  font-weight: 600;
+  border: 0;
+  padding: 0 18px;
+}
+.primary:hover {
+  background: #ccbbff;
 }
 .metrics,
 .grid {
   display: grid;
   gap: 16px;
-  margin: 16px 0;
+  margin-bottom: 16px;
 }
 .metrics {
   grid-template-columns: repeat(3, 1fr);
 }
 .grid {
-  grid-template-columns: 1.95fr 1fr;
+  grid-template-columns: minmax(0, 1.93fr) minmax(315px, 1fr);
 }
-.metrics > div,
+article,
 section {
-  min-width: 0;
+  background: #12131d;
+  border-radius: 16px;
   border: 1px solid var(--line);
-  background: white;
-  border-radius: 15px;
-  padding: 23px 26px;
+  min-width: 0;
+  padding: 24px;
+  box-shadow: inset 0 1px #ffffff03;
 }
-.metrics > div:first-child {
-  background: #103a41;
-  color: white;
-  border-color: #103a41;
+article {
+  position: relative;
+  padding: 21px 23px;
+  overflow: hidden;
+  background: linear-gradient(118deg, #171824, #12131c);
 }
-.metrics > div:first-child :is(.cap, small) {
-  color: #d2e6e5;
+article:nth-child(1),
+.c0 {
+  --accent: var(--purple);
 }
-.metrics > div:first-child strong {
-  color: #95f2d2;
+article:nth-child(2),
+.c1 {
+  --accent: var(--mint);
 }
-.cap,
-label {
+article:nth-child(3),
+.c2 {
+  --accent: var(--amber);
+}
+.cap {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
+  color: #c2c4d4;
+  gap: 9px;
 }
-strong {
+.cap svg {
+  color: var(--accent);
+  width: 19px;
+  height: 19px;
+}
+article strong {
   display: block;
-  font-size: 36px;
-  letter-spacing: -1.5px;
-  margin: 6px 0;
-  font-variant-numeric: tabular-nums;
+  font-size: clamp(30px, 2.95vw, 42px);
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+  margin: 13px 0 4px;
+  position: relative;
+  z-index: 1;
   overflow-wrap: anywhere;
 }
-small,
-.sub {
-  font-size: 13px;
+article strong em {
+  font-size: 19px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--sub);
+  letter-spacing: 0;
 }
-.sub {
-  margin: 6px 0;
+small,
+#trials,
+footer,
+#units {
+  font-size: 13px;
+  color: var(--sub);
+}
+.spark {
+  position: absolute;
+  right: 5.5%;
+  width: 32%;
+  height: 54px;
+  top: 45%;
+  color: var(--accent);
+}
+.spark svg {
+  height: 100%;
+  width: 100%;
+  overflow: visible;
+  stroke: none;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.55px;
+  font-weight: 600;
 }
 #tabs {
-  display: flex;
-  gap: 2px;
-  background: var(--paper);
+  background: #0a0b13;
   padding: 4px;
-  border-radius: 9px;
+  border: 1px solid #242531;
+  border-radius: 10px;
+  gap: 1px;
 }
 #tabs button {
+  background: none;
+  border: none;
+  min-height: 30px;
+  color: var(--sub);
   font-size: 13px;
-  background: transparent;
-  border: 0;
-  padding: 7px 10px;
-  color: var(--quiet);
+  border-radius: 6px;
+  padding: 0 13px;
+}
+#tabs button:hover {
+  color: white;
 }
 #tabs [aria-pressed="true"] {
-  background: white;
-  box-shadow: 0 1px 4px #16333124;
-  color: var(--sea);
+  color: #f1ebff;
+  background: #302842;
+  box-shadow: inset 0 0 0 1px #c3a8ff2a;
 }
-#bars {
-  margin: 29px 0;
-  display: grid;
-  gap: 26px;
+.legend {
+  margin: 18px 0 12px;
+  flex-wrap: wrap;
 }
-.bar {
+#key {
+  gap: 17px;
+}
+.label {
+  color: #d0d2df;
+  font-size: 13px;
+  gap: 7px;
+  white-space: nowrap;
+}
+.label:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.chart,
+.cost {
+  display: flex;
+  flex-direction: column;
+}
+#plot {
+  position: relative;
+  height: 218px;
+  flex: 1;
+  min-height: 210px;
+  touch-action: pan-y;
+}
+#graph {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  cursor: crosshair;
+}
+#graph text {
+  font: 12px var(--monos);
+  fill: #979cb1;
+}
+#tip {
+  position: absolute;
+  pointer-events: none;
+  top: 12px;
+  padding: 12px 14px;
+  background: #1b1d2bf5;
+  border: 1px solid #404058;
+  box-shadow: 0 8px 25px #0006;
+  border-radius: 11px;
+  font-size: 13px;
+  min-width: 147px;
+}
+#tip .row {
+  margin-top: 6px;
+  gap: 15px;
+}
+#message {
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #b0b4c8;
+  margin-top: 9px;
+}
+.cost label {
+  font-size: 13px;
+  color: #b6bbd0;
+  margin: 20px 0 7px;
+}
+.rate {
+  background: #0c0d15;
+  border-radius: 9px;
+  border: 1px solid #303240;
+  padding: 8px 13px;
+  color: #abadbf;
+}
+.rate:focus-within {
+  border-color: var(--purple);
+}
+#rate {
+  background: none;
+  outline: none;
+  border: 0;
+  flex: 1;
+  padding: 0;
+  font-size: 16px;
+  color: #fff;
+  appearance: textfield;
+}
+.rate span:last-child {
+  font-size: 12px;
+}
+#prices {
   display: grid;
-  grid-template-columns: 65px 1fr 95px;
-  align-items: center;
-  font-size: 14px;
-  gap: 10px;
+  gap: 17px;
+  margin: 21px 0;
+}
+.value {
+  font: 500 14px var(--monos);
+  letter-spacing: -0.35px;
 }
 .track {
-  border-radius: 4px;
-  background: #eff3f2;
-  height: 24px;
+  height: 6px;
+  border-radius: 3px;
+  margin-top: 8px;
+  background: #252636;
   overflow: hidden;
 }
 .fill {
   height: 100%;
-  border-radius: 4px;
-  background: #568c91;
-}
-.bar:nth-child(2) .fill {
-  background: #138573;
-}
-.bar:last-child .fill {
-  background: #005f52;
-}
-.value {
-  font: 600 15px var(--mono);
-  text-align: right;
-}
-.callout {
-  background: #eaf6f1;
-  color: #135c50;
-  font-size: 14px;
-  line-height: 1.5;
-  border-radius: 8px;
-  padding: 13px 16px;
-}
-.cost h2 {
-  margin: 7px 0 15px;
-}
-.cost label {
-  font-size: 13px;
-}
-#rate {
-  display: block;
-  width: 100%;
-  margin: 5px 0 12px;
-  padding: 8px 10px;
-  font-family: var(--mono);
-}
-#prices .row {
-  font-size: 14px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
+  background: var(--accent);
+  border-radius: 3px;
 }
 #disclaimer {
-  display: block;
-  margin-top: 12px;
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+  font-size: 12px;
+  line-height: 1.6;
 }
 .scroll {
   overflow: auto;
@@ -316,20 +545,21 @@ table {
   font-size: 14px;
   text-align: right;
   white-space: nowrap;
-  margin: 14px 0;
+  margin: 17px 0;
 }
 td,
 th {
-  padding: 12px;
+  padding: 14px 12px;
   border-bottom: 1px solid var(--line);
 }
 th {
-  background: var(--paper);
   font-size: 13px;
-  color: var(--quiet);
+  color: var(--sub);
+  font-weight: 500;
+  background: #171925;
 }
 td {
-  font-family: var(--mono);
+  font-family: var(--monos);
 }
 th:first-child,
 td:first-child {
@@ -341,152 +571,313 @@ details {
 }
 summary {
   cursor: pointer;
-  color: var(--sea);
-  font-weight: bold;
+  color: #bcaaff;
 }
 details p,
 #meta {
   margin: 14px 0;
+  color: #b0b4c8;
 }
 #meta {
-  font: 13px/1.7 var(--mono);
+  font: 13px/1.7 var(--monos);
   white-space: pre-wrap;
 }
 footer {
-  font-size: 13px;
-  color: var(--quiet);
-  padding: 22px 0 36px;
-}
-.visually {
-  position: absolute;
-  clip-path: inset(100%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
+  padding: 25px 0 36px;
 }
 #error {
-  padding: 13px;
-  background: #ffe9e2;
-  color: #862b0b;
-  margin-bottom: 12px;
+  padding: 14px;
+  color: #ffb596;
+  background: #421e1f;
+  margin-bottom: 16px;
   border-radius: 9px;
 }
-@media (max-width: 880px) {
-  .grid {
-    grid-template-columns: 1fr;
+@media (max-width: 1010px) {
+  nav,
+  main,
+  .intro {
+    width: 93%;
   }
-  .metrics > div,
+  article,
   section {
     padding: 18px;
   }
-  .private {
-    display: none;
+  .spark {
+    width: 27%;
   }
-  .headline {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+  .grid,
   .metrics {
-    gap: 8px;
+    gap: 12px;
   }
-  strong {
-    font-size: 28px;
+  #tabs button {
+    padding: 0 8px;
+  }
+  #key {
+    gap: 10px;
+  }
+  .intro p {
+    max-width: 60%;
   }
 }
-@media (max-width: 620px) {
+@media (max-width: 850px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .spark {
+    display: none;
+  }
   .nav {
-    gap: 10px;
-    font-size: 12px;
+    gap: 17px;
+  }
+  .toolbar {
+    align-items: stretch;
+  }
+  .chooser {
+    flex: 1 1 100%;
+  }
+  .pick {
+    flex: 1;
+  }
+  .pick select {
+    width: 100%;
+  }
+  .intro p {
+    max-width: 64%;
+  }
+  #wave {
+    opacity: 0.68;
+    mask-image: linear-gradient(90deg, transparent 45%, #000 85%);
+  }
+  .intro {
+    padding: 36px 0;
+  }
+}
+@media (max-width: 655px) {
+  nav,
+  main,
+  .intro {
+    width: 91%;
+  }
+  .nav {
+    gap: 16px;
+  }
+  .nav a span {
+    display: none;
+  }
+  #language {
+    padding-left: 12px;
+    gap: 5px;
+  }
+  nav {
+    height: 60px;
   }
   .brand {
     font-size: 17px;
+    gap: 5px;
   }
   .brand svg {
-    width: 24px;
+    width: 27px;
   }
-  .headline {
-    margin: 24px 0 16px;
+  .brand b {
+    font-size: 9px;
+  }
+  h1 {
+    font-size: clamp(30px, 8.3vw, 44px);
+  }
+  .intro {
+    padding: 31px 0 28px;
+  }
+  .intro p {
+    max-width: 76%;
+    font-size: 14px;
+  }
+  #wave {
+    opacity: 0.72;
+    width: 140%;
+    left: -40%;
+    mask-image: linear-gradient(90deg, transparent 66%, #000 100%);
+  }
+  .toolbar {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .chooser {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .pick {
+    flex: 1 1 100%;
+  }
+  .actions {
+    width: 100%;
+    gap: 7px;
+  }
+  .actions button {
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+    font-size: 13px;
+    gap: 6px;
   }
   .metrics {
     grid-template-columns: 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
   }
-  .metrics > div {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    padding: 14px 16px;
+  article {
+    padding: 13px 15px;
   }
-  .metrics strong {
-    grid-column: 2;
-    grid-row: 1/3;
-    margin: 0;
+  .cap {
+    font-size: 13px;
+    gap: 6px;
   }
-  .strip select {
-    width: 100%;
-    max-width: 100%;
+  .cap svg {
+    width: 16px;
+  }
+  article strong {
+    font-size: 27px;
+    margin: 4px 0 0;
+  }
+  article strong em {
+    font-size: 15px;
+  }
+  article small {
+    position: absolute;
+    left: 149px;
+    bottom: 17px;
+    font-size: 11px;
+  }
+  .spark {
+    display: block;
+    width: 24%;
+    top: 18%;
+    right: 5%;
+    height: 28px;
+  }
+  section {
+    padding: 16px;
   }
   .chart > .row {
-    align-items: start;
     flex-direction: column;
-    gap: 8px;
+    align-items: stretch;
+    gap: 10px;
   }
-  .bar {
-    grid-template-columns: 52px 1fr 80px;
-    gap: 5px;
-    font-size: 13px;
+  #tabs button {
+    flex: 1;
   }
-  .value {
-    font-size: 13px;
+  .legend {
+    gap: 7px;
+    margin: 12px 0;
+  }
+  #key {
+    gap: 12px;
+  }
+  #units {
+    width: 100%;
+  }
+  #plot {
+    min-height: 175px;
+    height: 175px;
+  }
+  #message {
+    font-size: 12px;
   }
   footer {
     font-size: 11px;
   }
-  .detail h2 {
-    font-size: 17px;
+  h2 {
+    font-size: 18px;
   }
-  .detail button {
-    padding: 8px;
+}
+@media (max-width: 390px) {
+  .nav {
+    gap: 11px;
   }
-  .metrics small {
-    font-size: 12px;
+  .spark {
+    width: 20%;
+    height: 21px;
+  }
+  article small {
+    font-size: 10px;
+  }
+  article strong {
+    font-size: 24px;
+  }
+  article small {
+    left: auto;
+    right: 13px;
+    bottom: 16px;
+  }
+  #language svg {
+    display: none;
+  }
+  .actions button svg {
+    display: none;
+  }
+  .intro p {
+    max-width: 90%;
   }
 }
 </style></head>
 <body>
-<header><nav><a class="brand" href="https://github.com/Risingrode/AgentBench-GPU"><svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true"><path d="M1 29 15 3h6L7 29zm10 0L22 9l3 6-7 14zm11 0 5-10 6 10z" fill="currentColor"/></svg>AgentBench<span>GPU</span></a>
-<div class="nav"><a href="https://github.com/Risingrode/AgentBench-GPU/blob/main/PROTOCOL.md">Protocol</a><a href="https://github.com/Risingrode/AgentBench-GPU">GitHub</a></div></nav></header>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="logo" viewBox="0 0 36 36"><path d="M1 31 15 5h6L7 31zm10 0L22 11l3 6-7 14zm11 0 5-10 6 10z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="repo" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2.14c-3.21.7-3.9-1.36-3.9-1.36-.51-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.09 1.77 1.2 1.77 1.2 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.3-.51-1.47.11-3.06 0 0 .97-.31 3.17 1.18A11 11 0 0 1 12 6.22c.98 0 1.95.13 2.87.38 2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.76.12 3.06.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.4-5.26 5.68.42.36.79 1.06.79 2.13v3.16c0 .31.2.68.79.56A11.5 11.5 0 0 0 12 .7z"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+<symbol id="uploadIcon" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></symbol>
+<symbol id="gauge" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0M12 14l5-5"/><circle cx="12" cy="14" r="1.6"/></symbol>
+<symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8"/><path d="M10 2h4m-2 4V2m6 5 2-2m-8 5v4l3 1"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"/></symbol>
+</defs></svg>
+<header><nav>
+<a class="brand" href="https://github.com/Risingrode/AgentBench-GPU"><svg><use href="#logo"/></svg>AgentBench <b>GPU</b></a>
+<div class="nav"><a href="https://github.com/Risingrode/AgentBench-GPU/blob/main/PROTOCOL.md"><svg><use href="#book"/></svg><span data-zh="实验方案">Protocol</span></a>
+<a href="https://github.com/Risingrode/AgentBench-GPU" aria-label="GitHub"><svg><use href="#repo"/></svg><span>GitHub</span></a>
+<button id="language"><svg><use href="#globe"/></svg><span data-zh="EN">中文</span></button></div></nav></header>
+<div class="hero">
+<canvas id="wave" aria-hidden="true"></canvas>
+<div class="intro">
+<div class="kicker"><i></i><span data-zh="单卡推理实验室">GPU BENCHMARK LAB</span></div>
+<h1 data-zh="推理性能分析">Inference Explorer</h1>
+<p data-zh="对比不同批量下的吞吐量、延迟和推理成本。">Compare throughput, latency and cost across batch sizes.</p>
+</div></div>
 <main>
-<div class="headline"><div><div class="eyebrow">01 &nbsp; / &nbsp; INFERENCE LAB</div>
-<h1>Batch size explorer</h1>
-<p>Compare throughput, waiting time and cost on a single GPU.</p></div>
-<div class="actions"><button id="reset" hidden>View demo</button><button id="upload" class="primary">↑ &nbsp; Load JSON</button>
-<input type="file" id="files" accept=".json,application/json" multiple hidden></div></div>
+<div class="toolbar"><div class="chooser">
+<span id="status">Synthetic demo</span><label class="pick"><svg><use href="#chip"/></svg><select aria-label="Choose session" id="runs"></select><svg><use href="#down"/></svg></label></div>
+<div class="actions"><button id="reset" hidden data-zh="查看演示">View demo</button>
+<button id="export"><svg><use href="#download"/></svg><span data-zh="导出 CSV">Export CSV</span></button>
+<button id="upload" class="primary"><svg><use href="#uploadIcon"/></svg><span data-zh="导入 JSON">Load JSON</span></button>
+<input id="files" type="file" multiple hidden accept=".json,application/json"></div></div>
 <div id="error" role="alert" hidden></div>
-<div class="strip"><span id="status">Synthetic demo</span><label class="visually" for="runs">Choose session</label><select id="runs"></select><span class="private">Files stay on this device</span></div>
 <div class="metrics">
-<div><div class="cap">Throughput ratio</div><strong id="ratio"></strong><small>Batch 8 vs. batch 1</small></div>
-<div><div class="cap">Median latency change</div><strong id="delta"></strong><small>Batch 8 minus batch 1</small></div>
-<div><div class="cap">Paired median</div><strong id="paired"></strong><small id="replicas"></small></div>
+<article><div class="cap"><svg><use href="#gauge"/></svg><span data-zh="吞吐量倍率">Throughput ratio</span></div><strong id="ratio"></strong><small data-zh="批量 8 与 1 的比值">Batch 8 vs. batch 1</small><div class="spark"></div></article>
+<article><div class="cap"><svg><use href="#timer"/></svg><span data-zh="延迟中位数变化">Median latency change</span></div><strong id="delta"></strong><small data-zh="批量 8 减去批量 1">Batch 8 minus batch 1</small><div class="spark"></div></article>
+<article><div class="cap"><svg><use href="#layers"/></svg><span data-zh="配对倍率中位数">Paired median</span></div><strong id="paired"></strong><small id="replicas"></small><div class="spark"></div></article>
 </div>
 <div class="grid">
 <section class="chart">
-<div class="row"><h2 id="chartTitle">Throughput</h2><div id="tabs"><button data-k="speed" aria-pressed="true">Speed</button><button data-k="p50" aria-pressed="false">Latency</button><button data-k="memory" aria-pressed="false">Memory</button></div></div>
-<p class="sub" id="units"></p>
-<div id="bars" aria-live="polite"></div>
-<div class="callout" id="message"></div>
+<div class="row"><h2 id="chartTitle">Throughput</h2><div id="tabs"><button data-k="speed" aria-pressed="true" data-zh="吞吐量">Speed</button><button data-k="p50" aria-pressed="false" data-zh="延迟">Latency</button><button data-k="memory" aria-pressed="false" data-zh="显存">Memory</button></div></div>
+<div class="legend"><span id="units"></span><div id="key"></div></div>
+<div id="plot" tabindex="0" aria-label="Trial chart. Use left and right arrows to inspect each round."><svg id="graph" role="img"></svg><div id="tip" hidden></div></div>
+<p id="message"></p>
 </section>
-<section class="cost"><div class="eyebrow">COST MODEL</div><h2>Price per 1M tokens</h2>
-<label for="rate">GPU price in USD per hour</label>
-<input id="rate" type="number" min="0.000001" max="100000" step="any" value="2.00" placeholder="Enter your rate">
+<section class="cost">
+<h2 data-zh="每百万输出 Token 成本">Cost per 1M tokens</h2>
+<label for="rate" data-zh="GPU 每小时单价">GPU hourly rate</label>
+<div class="rate"><span>$</span><input id="rate" aria-label="GPU hourly rate in USD" type="number" min="0.000001" max="100000" step="any" value="2.00" placeholder="—"><span>USD / h</span></div>
 <div id="prices"></div><small id="disclaimer"></small></section>
 </div>
 <section class="detail">
-<div class="row"><h2>Session details</h2><button id="export">↓ &nbsp; Export CSV</button></div>
-<div class="scroll"><table><thead><tr><th>Batch</th><th>Trials</th><th>Tokens/s</th><th>p50 (ms)</th><th>p95 (ms)</th><th>Max sample (MiB)</th></tr></thead><tbody id="data"></tbody></table></div>
-<details><summary>Environment &amp; measurement notes</summary><div id="meta"></div>
-<p>Each trial generates 128 tokens per sequence. Warm throughput includes tokenization and decoding. Batch latency excludes queueing. With ten trials, nearest-rank p95 is the slowest trial. Device memory is sampled after each batch and includes reservations. Load time and provisioning are excluded.</p></details>
+<div class="row"><h2 data-zh="会话数据">Session details</h2><span id="trials" data-zh="30 次测试">30 trials</span></div>
+<div class="scroll"><table><thead><tr><th data-zh="批量">Batch</th><th data-zh="次数">Trials</th><th>Tokens/s</th><th>p50 (ms)</th><th>p95 (ms)</th><th data-zh="显存最大采样值 (MiB)">Max sample (MiB)</th></tr></thead><tbody id="data"></tbody></table></div>
+<details><summary data-zh="运行环境与测量说明">Environment &amp; measurement notes</summary><div id="meta"></div>
+<p data-zh="每条请求生成 128 个 token。吞吐量包含分词和解码，延迟不含排队。每组 10 次测试，最近秩法的 p95 等于最大值。每批运行后采样显存，包含预留空间。计算不含加载和环境创建时间。">Each trial generates 128 tokens per sequence. Throughput includes tokenization and decoding. Batch latency excludes queueing. With ten trials, nearest-rank p95 is the slowest trial. Memory is sampled after each batch and includes reservations. Load time and provisioning are excluded.</p></details>
 </section>
-<footer>AgentBench-GPU &nbsp; / &nbsp; Protocol 1 <span>Open research · MIT</span></footer>
+<footer><span>AgentBench GPU &nbsp; / &nbsp; MIT</span><span data-zh="文件仅在本机处理">Files stay on your device</span></footer>
 </main>
 <script>
 'use strict'
@@ -623,84 +1014,385 @@ const demos = [1, 2, 3].map((session) => ({
     output_tokens: 128 * batch,
     seconds:
       { 1: 1.1, 4: 1.8, 8: 2.5 }[batch] *
-      (1 + (((i * 7 + session * 3) % 13) - 6) * 0.009),
+      (1 +
+        Math.sin(i * 13.17 + session * 9) * 0.074 +
+        Math.sin(i * 4.4 + batch) * 0.068),
     used_mib: 6000 + batch * 410 + (i % 4) * 8,
   })),
 }));
 let runs = demos,
   metric = "speed";
-const definitions = {
-  speed: ["Throughput", "Output tokens per second · Higher is faster", 2],
-  p50: ["Batch latency", "Median milliseconds per batch · Lower is faster", 1],
-  memory: [
-    "Device memory",
-    "Maximum post-batch sample in MiB · Includes reservations",
-    0,
-  ],
-};
 const current = () => runs[Number(el("runs").value)];
 function hourly() {
   const v = el("rate");
   return v.validity.valid && v.valueAsNumber > 0 ? v.valueAsNumber : null;
 }
+let zh = false,
+  active = null;
+const tr = (en, cn) => (zh ? cn : en);
+const batchName = (b) => tr("Batch " + b, "批量 " + b);
+const colors = ["#ad98ff", "#56dccc", "#ffaa68"];
+const NS = "http://www.w3.org/2000/svg";
+function vector(parent, tag, attrs) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  parent.append(node);
+  return node;
+}
+function gradient(svg, id, color) {
+  const g = vector(svg, "linearGradient", { id, x1: 0, x2: 0, y1: 0, y2: 1 });
+  vector(g, "stop", { offset: 0, "stop-color": color, "stop-opacity": 0.23 });
+  vector(g, "stop", { offset: 1, "stop-color": color, "stop-opacity": 0 });
+}
+function spark(i, values, description) {
+  const wrap = document.querySelectorAll(".spark")[i];
+  wrap.replaceChildren();
+  wrap.title = description;
+  const svg = vector(wrap, "svg", {
+    viewBox: "0 0 120 52",
+    preserveAspectRatio: "none",
+    "aria-hidden": true,
+  });
+  const color = colors[i],
+    lo = Math.min(...values),
+    hi = Math.max(...values);
+  if (i === 2) {
+    for (let j = 0; j < 3; j++) {
+      const h = hi ? (36 * values[j]) / hi : 0;
+      for (let k = 0; k < 4; k++)
+        vector(svg, "rect", {
+          x: 4 + j * 42 + k * 8,
+          y: 49 - (h || 4),
+          width: 5,
+          height: h || 4,
+          rx: 1.5,
+          fill: color,
+          opacity: h ? 0.58 + k * 0.13 : 0.15,
+        });
+    }
+    return;
+  }
+  gradient(svg, "shade" + i, color);
+  const points = values.map((v, j) => [
+    2 + j * 12.7,
+    hi === lo ? 24 : 41 - ((v - lo) * 36) / (hi - lo),
+  ]);
+  const d = "M" + points.join(" L");
+  vector(svg, "path", { d: d + " V52 H2 Z", fill: "url(#shade" + i + ")" });
+  vector(svg, "path", {
+    d,
+    stroke: color,
+    "stroke-width": 2,
+    fill: "none",
+    "vector-effect": "non-scaling-stroke",
+  });
+  vector(svg, "circle", {
+    cx: points.at(-1)[0],
+    cy: points.at(-1)[1],
+    r: 3,
+    fill: color,
+  });
+}
+function drawWave() {
+  const canvas = el("wave"),
+    w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = w * d;
+  canvas.height = h * d;
+  const c = canvas.getContext("2d");
+  if (!c) return;
+  c.scale(d, d);
+  const gradient = c.createLinearGradient(0.36 * w, 0, w, 0);
+  for (const [p, col] of [
+    [0, "#5767e9"],
+    [0.32, "#8766ff"],
+    [0.51, "#d9abff"],
+    [0.69, "#997aff"],
+    [0.89, "#59dcff"],
+    [1, "#86a1ff"],
+  ])
+    gradient.addColorStop(p, col);
+  const glow = c.createRadialGradient(
+    0.74 * w,
+    0.5 * h,
+    3,
+    0.74 * w,
+    0.5 * h,
+    0.25 * w,
+  );
+  glow.addColorStop(0, "#7046fc38");
+  glow.addColorStop(1, "#805dff00");
+  c.fillStyle = glow;
+  c.fillRect(0, 0, w, h);
+  for (let x = 0.4 * w; x < w; x += 20)
+    for (let y = 10; y < h; y += 20) {
+      c.fillStyle = "#b5abff35";
+      c.fillRect(x, y, 1, 1);
+    }
+  c.globalCompositeOperation = "lighter";
+  for (let j = 0; j < 60; j++) {
+    const s = j / 59;
+    c.beginPath();
+    c.moveTo(0.28 * w, (0.3 + 0.53 * s) * h);
+    c.bezierCurveTo(
+      0.48 * w,
+      (1.02 - 0.78 * s) * h,
+      0.52 * w,
+      (-0.37 + 1.8 * s) * h,
+      0.67 * w,
+      (0.45 + 0.04 * s) * h,
+    );
+    c.bezierCurveTo(
+      0.815 * w,
+      (1.27 - 1.84 * s) * h,
+      0.85 * w,
+      (-0.5 + 2 * s) * h,
+      1.06 * w,
+      (0.52 - 0.1 * s) * h,
+    );
+    c.strokeStyle = gradient;
+    c.lineWidth = j % 10 === 0 ? 1.2 : 0.68;
+    c.globalAlpha = 0.24 + 0.36 * (1 - s);
+    c.stroke();
+    if (j % 8 === 0) {
+      c.globalAlpha = 0.8;
+      c.setLineDash([1, 88 + j]);
+      c.lineWidth = 2.25;
+      c.stroke();
+      c.setLineDash([]);
+    }
+  }
+}
+function chart() {
+  const svg = el("graph"),
+    w = svg.clientWidth,
+    h = svg.clientHeight;
+  if (!w || !h) return;
+  el("tip").hidden = true;
+  svg.replaceChildren();
+  const { series, unit } = active;
+  const largest = Math.max(...series.flat());
+  const scale = 10 ** Math.floor(Math.log10(largest / 4));
+  const step =
+    [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(
+      (n) => n * scale * 4 >= largest,
+    ) * scale;
+  const left = step >= 2500 ? 53 : 45,
+    right = w - 13,
+    base = h - 27,
+    top = 10;
+  const x = (i) => left + (i * (right - left)) / 9,
+    y = (n) => base - (n / (step * 4)) * (base - top);
+  for (let j = 0; j <= 4; j++) {
+    const yy = y(j * step);
+    vector(svg, "path", {
+      d: "M" + left + " " + yy + "H" + right,
+      stroke: "#313241",
+      "stroke-dasharray": j ? "3 5" : "none",
+    });
+    vector(svg, "text", {
+      x: left - 10,
+      y: yy + 4,
+      "text-anchor": "end",
+    }).textContent = Number((step * j).toPrecision(3)).toString();
+  }
+  for (let i = 0; i < 10; i++)
+    vector(svg, "text", {
+      x: x(i),
+      y: h - 5,
+      "text-anchor": "middle",
+    }).textContent = i + 1;
+  series.forEach((values, j) => {
+    const pts = values.map((v, i) => [x(i), y(v)]);
+    const d = "M" + pts.join(" L");
+    gradient(svg, "area" + j, colors[j]);
+    vector(svg, "path", {
+      d: d + " V" + base + " H" + left + "Z",
+      fill: "url(#area" + j + ")",
+      opacity: 0.52,
+    });
+    vector(svg, "path", { d, stroke: colors[j], "stroke-width": 2.25 });
+    for (const [cx, cy] of pts)
+      vector(svg, "circle", {
+        cx,
+        cy,
+        r: 3.1,
+        fill: colors[j],
+        stroke: "#12131d",
+        "stroke-width": 1.2,
+      });
+  });
+  const marker = vector(svg, "line", {
+    y1: top,
+    y2: base,
+    stroke: "#a8abbc",
+    "stroke-dasharray": "3 4",
+    opacity: 0,
+  });
+  const plot = el("plot"),
+    tip = el("tip");
+  let index = -1;
+  function hide() {
+    marker.setAttribute("opacity", 0);
+    tip.hidden = true;
+    index = -1;
+  }
+  function show(i) {
+    index = Math.max(0, Math.min(9, i));
+    marker.setAttribute("x1", x(index));
+    marker.setAttribute("x2", x(index));
+    marker.setAttribute("opacity", 1);
+    tip.hidden = false;
+    tip.replaceChildren();
+    add(
+      tip,
+      "b",
+      tr("Round ", "第 ") + (index + 1) + tr("", " 轮") + " · " + unit,
+    );
+    series.forEach((v, j) => {
+      const row = add(tip, "div", "", "row");
+      add(row, "span", batchName([1, 4, 8][j]), "label c" + j);
+      add(row, "span", fmt(v[index], metric === "memory" ? 0 : 2));
+    });
+    tip.style.left =
+      Math.max(
+        0,
+        Math.min(
+          w - tip.offsetWidth,
+          x(index) + (index < 5 ? 10 : -tip.offsetWidth - 10),
+        ),
+      ) + "px";
+  }
+  plot.onpointermove = plot.onpointerdown = (e) =>
+    show(
+      Math.round(
+        ((e.clientX - plot.getBoundingClientRect().left - left) * 9) /
+          (right - left),
+      ),
+    );
+  plot.onpointerleave = plot.onblur = hide;
+  plot.onkeydown = (e) => {
+    if (e.key === "Escape") hide();
+    if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+      e.preventDefault();
+      show(index + (e.key === "ArrowLeft" ? -1 : 1));
+    }
+  };
+}
 function render() {
   const run = current(),
     m = run.meta,
     demo = demos.includes(run);
-  const rate = hourly(),
-    data = stats(run.rows, rate);
-  const ratio = data[2].speed / data[0].speed,
+  const data = stats(run.rows, hourly()),
+    ratio = data[2].speed / data[0].speed,
     latency = data[2].p50 - data[0].p50;
-  el("ratio").textContent = fmt(ratio) + "×";
-  el("delta").textContent = (latency > 0 ? "+" : "") + fmt(latency, 0) + " ms";
+  const group = runs
+    .filter((r) => r.meta.gpu === m.gpu && r.meta.model === m.model)
+    .sort((a, b) => a.meta.session - b.meta.session);
   const paired = pairedMedian(runs, run);
+  el("ratio").textContent = fmt(ratio) + "×";
+  el("delta").textContent = (latency > 0 ? "+" : "") + fmt(latency, 0);
+  add(el("delta"), "em", " ms");
   el("paired").textContent = paired === null ? "—" : fmt(paired) + "×";
-  const count = runs.filter(
-    (r) => r.meta.gpu === m.gpu && r.meta.model === m.model,
-  ).length;
-  el("replicas").textContent = count + " of 3 matched sessions";
-  const [title, units, digits] = definitions[metric];
+  el("replicas").textContent = tr(
+    group.length + " of 3 matched sessions",
+    "已匹配 " + group.length + " / 3 次会话",
+  );
+  el("status").textContent = demo
+    ? tr("Synthetic demo", "模拟演示")
+    : tr("Local import", "本地数据");
+  const seconds = [1, 4, 8].map((b) =>
+    run.rows.filter((r) => r.batch === b).map((r) => r.seconds),
+  );
+  spark(
+    0,
+    seconds[0].map((v, i) => (8 * v) / seconds[2][i]),
+    tr("Throughput ratios by round", "每轮吞吐量倍率"),
+  );
+  spark(
+    1,
+    seconds[2].map((v, i) => v - seconds[0][i]),
+    tr("Latency differences by round", "每轮延迟差值"),
+  );
+  spark(
+    2,
+    [1, 2, 3].map((k) => {
+      const r = group.find((g) => g.meta.session === k);
+      if (!r) return 0;
+      const s = stats(r.rows);
+      return s[2].speed / s[0].speed;
+    }),
+    tr("Throughput ratio by session", "各次会话的吞吐量倍率"),
+  );
+  const series = [1, 4, 8].map((b) =>
+    run.rows
+      .filter((r) => r.batch === b)
+      .map((r) =>
+        metric === "speed"
+          ? r.output_tokens / r.seconds
+          : metric === "p50"
+            ? r.seconds * 1000
+            : r.used_mib,
+      ),
+  );
+  const [title, unit] = {
+    speed: [tr("Throughput", "每轮吞吐量"), "tokens/s"],
+    p50: [tr("Batch latency", "每轮批次延迟"), "ms"],
+    memory: [tr("Device memory", "每轮显存采样"), "MiB"],
+  }[metric];
   el("chartTitle").textContent = title;
-  el("units").textContent = units;
-  for (const id of ["bars", "prices", "data"]) el(id).replaceChildren();
-  for (const s of data) {
-    const row = add(el("bars"), "div", "", "bar");
-    add(row, "span", "Batch " + s.batch);
-    const track = add(row, "div", "", "track");
-    add(track, "div", "", "fill").style.width =
-      (100 * s[metric]) / Math.max(...data.map((d) => d[metric])) + "%";
-    add(row, "span", fmt(s[metric], digits), "value");
-    const price = add(el("prices"), "div", "", "row");
-    add(price, "span", "Batch " + s.batch);
-    add(price, "span", s.cost === null ? "—" : "$" + fmt(s.cost, 3), "value");
-    const tr = add(el("data"), "tr");
-    for (const v of [
-      s.batch,
+  el("units").textContent = unit + tr("  /  10 rounds", "  /  10 轮");
+  el("graph").setAttribute("aria-label", title + " · " + unit);
+  active = { series, unit };
+  for (const id of ["prices", "key", "data"]) el(id).replaceChildren();
+  data.forEach((s, i) => {
+    add(el("key"), "span", batchName(s.batch), "label c" + i);
+    const entry = add(el("prices"), "div", "", "c" + i),
+      price = add(entry, "div", "", "row");
+    add(price, "span", batchName(s.batch), "label");
+    add(price, "span", "", "value");
+    add(add(entry, "div", "", "track"), "div", "", "fill");
+    const row = add(el("data"), "tr");
+    add(add(row, "td"), "span", batchName(s.batch), "label c" + i);
+    for (const value of [
       10,
       fmt(s.speed),
       fmt(s.p50),
       fmt(s.p95),
       fmt(s.memory, 0),
     ])
-      add(tr, "td", v);
-  }
-  el("disclaimer").textContent =
-    (rate === null
-      ? "Enter a positive rate to estimate cost. "
-      : demo
-        ? "Illustrative rate. "
-        : "") + "Warm GPU time only. Excludes startup, CPU and storage.";
+      add(row, "td", value);
+  });
+  chart();
   el("message").textContent =
-    (demo ? "Simulated example. " : "") +
-    "Batch 8 delivers " +
-    fmt(ratio) +
-    "× the throughput of batch 1. Its median batch time is " +
-    fmt(data[2].p50 / 1000) +
-    " s versus " +
-    fmt(data[0].p50 / 1000) +
-    " s.";
+    metric === "memory"
+      ? tr(
+          "Post-batch samples include device reservations. Peak usage may be higher.",
+          "图中为每轮结束时的显存采样，包含预留空间，实际峰值可能更高。",
+        )
+      : tr(
+          "Batch 8 delivers " +
+            fmt(ratio) +
+            "× the throughput of batch 1. Median batch time changes from " +
+            fmt(data[0].p50 / 1000) +
+            " s to " +
+            fmt(data[2].p50 / 1000) +
+            " s.",
+          "批量 8 的吞吐量为批量 1 的 " +
+            fmt(ratio) +
+            " 倍，整批延迟中位数从 " +
+            fmt(data[0].p50 / 1000) +
+            " 秒变为 " +
+            fmt(data[2].p50 / 1000) +
+            " 秒。",
+        );
+  updatePrices();
   el("meta").textContent = demo
-    ? "Illustrative data generated locally. No GPU was used."
+    ? tr(
+        "Illustrative data generated locally. No GPU was used.",
+        "本机生成的模拟示例，未使用 GPU。",
+      )
     : [
         "gpu",
         "model",
@@ -716,25 +1408,92 @@ function render() {
         .map((k) => k + "  " + m[k])
         .join("\n");
 }
-function load(next) {
-  runs = next;
-  const demo = runs === demos;
+function updatePrices() {
+  const run = current(),
+    rate = hourly(),
+    data = stats(run.rows, rate);
+  el("disclaimer").textContent =
+    (rate === null
+      ? tr("Enter a positive GPU rate. ", "请填写正数时价。")
+      : demos.includes(run)
+        ? tr("Illustrative pricing. ", "单价仅作演示。")
+        : "") +
+    tr(
+      "Warm inference only. Excludes setup, CPU and storage.",
+      "仅计算预热后的推理成本，不含启动、CPU 和存储。",
+    );
+  data.forEach((s, i) => {
+    const node = el("prices").children[i];
+    node.querySelector(".value").textContent =
+      s.cost === null ? "—" : "$" + fmt(s.cost, 3);
+    node.querySelector(".fill").style.width =
+      s.cost === null
+        ? "0%"
+        : (100 * s.cost) / Math.max(...data.map((d) => d.cost)) + "%";
+  });
+}
+function options() {
+  const old = el("runs").selectedIndex;
   el("runs").replaceChildren();
   runs.forEach(({ meta: m }, i) => {
-    const item = add(
+    const name =
+      runs === demos
+        ? tr("Simulated GPU  /  Example model", "模拟 GPU  /  示例模型")
+        : m.gpu + "  /  " + m.model;
+    add(
       el("runs"),
       "option",
-      m.gpu + "  /  " + m.model + "  /  Session " + m.session,
-    );
-    item.value = i;
+      name + "  /  " + tr("Session ", "会话 ") + m.session,
+    ).value = i;
   });
+  el("runs").selectedIndex = Math.max(0, Math.min(old, runs.length - 1));
+}
+function load(next) {
+  runs = next;
+  options();
+  el("runs").selectedIndex = 0;
+  const demo = runs === demos;
   el("rate").value = demo ? "2.00" : "";
   el("reset").hidden = demo;
   el("status").className = demo ? "" : "real";
-  el("status").textContent = demo ? "Synthetic demo" : "Local import";
   el("error").hidden = true;
   render();
 }
+el("language").onclick = () => {
+  zh = !zh;
+  document.documentElement.lang = zh ? "zh-CN" : "en";
+  document.title = tr(
+    "AgentBench GPU · Inference Explorer",
+    "AgentBench GPU · 推理性能分析",
+  );
+  el("runs").setAttribute("aria-label", tr("Choose session", "选择会话"));
+  el("plot").setAttribute(
+    "aria-label",
+    tr(
+      "Use the arrow keys to inspect each round",
+      "使用左右方向键逐轮查看数据",
+    ),
+  );
+  el("rate").setAttribute(
+    "aria-label",
+    tr("GPU hourly rate in USD", "GPU 单价，美元每小时"),
+  );
+  document.querySelectorAll("[data-zh]").forEach((e) => {
+    e.dataset.en ??= e.textContent;
+    e.textContent = zh ? e.dataset.zh : e.dataset.en;
+  });
+  options();
+  render();
+  drawWave();
+};
+window.addEventListener("resize", () => {
+  drawWave();
+  chart();
+});
+new ResizeObserver(() => {
+  if (active) chart();
+}).observe(el("plot"));
+drawWave();
 el("upload").onclick = () => el("files").click();
 el("files").onchange = async function () {
   const files = Array.from(this.files);
@@ -753,6 +1512,21 @@ el("files").onchange = async function () {
       "Import cancelled. " +
       (err instanceof SyntaxError ? "Invalid JSON." : err.message) +
       " The previous selection is unchanged.";
+    if (zh) {
+      const messages = [
+        ["Duplicate", "会话重复，请为每次测试只选择一个文件。"],
+        ["Hardware", "同组实验的硬件或软件配置不同，请分开导入。"],
+        ["Select up", "最多选择 100 个 JSON 文件，每个文件不超过 512 KiB。"],
+        ["Expected", "需要完整的协议 1 数据，包含 30 个批次。"],
+        ["Missing", "缺少有效的硬件、模型版本或运行环境信息。"],
+        ["Invalid measurement", "测试顺序或数值异常，请检查数据。"],
+      ];
+      const reason = messages.find(([key]) => err.message.startsWith(key));
+      el("error").textContent =
+        "未导入。" +
+        (reason ? reason[1] : "请检查 JSON 文件格式。") +
+        "已保留原来的数据。";
+    }
     el("error").hidden = false;
   }
 };
@@ -760,7 +1534,7 @@ el("runs").onchange = () => {
   el("rate").value = "";
   render();
 };
-el("rate").oninput = render;
+el("rate").oninput = updatePrices;
 el("reset").onclick = () => load(demos);
 for (const b of el("tabs").children)
   b.onclick = () => {
@@ -814,5 +1588,11 @@ el("export").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 load(demos);
+
+if (
+  location.hash === "#zh" ||
+  (location.hash !== "#en" && navigator.language.startsWith("zh"))
+)
+  el("language").click();
 
 </script></body></html>

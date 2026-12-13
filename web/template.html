@@ -1,45 +1,70 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#090a10">
+<meta name="description" content="Explore single-GPU inference benchmarks across batch sizes. Inspect trial-by-trial throughput, latency, memory and cost in your browser.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>AgentBench-GPU · Inference lab</title>
+<title>AgentBench GPU · Inference Explorer</title>
 <style>/*STYLE*/</style></head>
 <body>
-<header><nav><a class="brand" href="https://github.com/Risingrode/AgentBench-GPU"><svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true"><path d="M1 29 15 3h6L7 29zm10 0L22 9l3 6-7 14zm11 0 5-10 6 10z" fill="currentColor"/></svg>AgentBench<span>GPU</span></a>
-<div class="nav"><a href="https://github.com/Risingrode/AgentBench-GPU/blob/main/PROTOCOL.md">Protocol</a><a href="https://github.com/Risingrode/AgentBench-GPU">GitHub</a></div></nav></header>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="logo" viewBox="0 0 36 36"><path d="M1 31 15 5h6L7 31zm10 0L22 11l3 6-7 14zm11 0 5-10 6 10z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="repo" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2.14c-3.21.7-3.9-1.36-3.9-1.36-.51-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.09 1.77 1.2 1.77 1.2 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.3-.51-1.47.11-3.06 0 0 .97-.31 3.17 1.18A11 11 0 0 1 12 6.22c.98 0 1.95.13 2.87.38 2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.76.12 3.06.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.4-5.26 5.68.42.36.79 1.06.79 2.13v3.16c0 .31.2.68.79.56A11.5 11.5 0 0 0 12 .7z"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+<symbol id="uploadIcon" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></symbol>
+<symbol id="gauge" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0M12 14l5-5"/><circle cx="12" cy="14" r="1.6"/></symbol>
+<symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8"/><path d="M10 2h4m-2 4V2m6 5 2-2m-8 5v4l3 1"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"/></symbol>
+</defs></svg>
+<header><nav>
+<a class="brand" href="https://github.com/Risingrode/AgentBench-GPU"><svg><use href="#logo"/></svg>AgentBench <b>GPU</b></a>
+<div class="nav"><a href="https://github.com/Risingrode/AgentBench-GPU/blob/main/PROTOCOL.md"><svg><use href="#book"/></svg><span data-zh="实验方案">Protocol</span></a>
+<a href="https://github.com/Risingrode/AgentBench-GPU" aria-label="GitHub"><svg><use href="#repo"/></svg><span>GitHub</span></a>
+<button id="language"><svg><use href="#globe"/></svg><span data-zh="EN">中文</span></button></div></nav></header>
+<div class="hero">
+<canvas id="wave" aria-hidden="true"></canvas>
+<div class="intro">
+<div class="kicker"><i></i><span data-zh="单卡推理实验室">GPU BENCHMARK LAB</span></div>
+<h1 data-zh="推理性能分析">Inference Explorer</h1>
+<p data-zh="对比不同批量下的吞吐量、延迟和推理成本。">Compare throughput, latency and cost across batch sizes.</p>
+</div></div>
 <main>
-<div class="headline"><div><div class="eyebrow">01 &nbsp; / &nbsp; INFERENCE LAB</div>
-<h1>Batch size explorer</h1>
-<p>Compare throughput, waiting time and cost on a single GPU.</p></div>
-<div class="actions"><button id="reset" hidden>View demo</button><button id="upload" class="primary">↑ &nbsp; Load JSON</button>
-<input type="file" id="files" accept=".json,application/json" multiple hidden></div></div>
+<div class="toolbar"><div class="chooser">
+<span id="status">Synthetic demo</span><label class="pick"><svg><use href="#chip"/></svg><select aria-label="Choose session" id="runs"></select><svg><use href="#down"/></svg></label></div>
+<div class="actions"><button id="reset" hidden data-zh="查看演示">View demo</button>
+<button id="export"><svg><use href="#download"/></svg><span data-zh="导出 CSV">Export CSV</span></button>
+<button id="upload" class="primary"><svg><use href="#uploadIcon"/></svg><span data-zh="导入 JSON">Load JSON</span></button>
+<input id="files" type="file" multiple hidden accept=".json,application/json"></div></div>
 <div id="error" role="alert" hidden></div>
-<div class="strip"><span id="status">Synthetic demo</span><label class="visually" for="runs">Choose session</label><select id="runs"></select><span class="private">Files stay on this device</span></div>
 <div class="metrics">
-<div><div class="cap">Throughput ratio</div><strong id="ratio"></strong><small>Batch 8 vs. batch 1</small></div>
-<div><div class="cap">Median latency change</div><strong id="delta"></strong><small>Batch 8 minus batch 1</small></div>
-<div><div class="cap">Paired median</div><strong id="paired"></strong><small id="replicas"></small></div>
+<article><div class="cap"><svg><use href="#gauge"/></svg><span data-zh="吞吐量倍率">Throughput ratio</span></div><strong id="ratio"></strong><small data-zh="批量 8 与 1 的比值">Batch 8 vs. batch 1</small><div class="spark"></div></article>
+<article><div class="cap"><svg><use href="#timer"/></svg><span data-zh="延迟中位数变化">Median latency change</span></div><strong id="delta"></strong><small data-zh="批量 8 减去批量 1">Batch 8 minus batch 1</small><div class="spark"></div></article>
+<article><div class="cap"><svg><use href="#layers"/></svg><span data-zh="配对倍率中位数">Paired median</span></div><strong id="paired"></strong><small id="replicas"></small><div class="spark"></div></article>
 </div>
 <div class="grid">
 <section class="chart">
-<div class="row"><h2 id="chartTitle">Throughput</h2><div id="tabs"><button data-k="speed" aria-pressed="true">Speed</button><button data-k="p50" aria-pressed="false">Latency</button><button data-k="memory" aria-pressed="false">Memory</button></div></div>
-<p class="sub" id="units"></p>
-<div id="bars" aria-live="polite"></div>
-<div class="callout" id="message"></div>
+<div class="row"><h2 id="chartTitle">Throughput</h2><div id="tabs"><button data-k="speed" aria-pressed="true" data-zh="吞吐量">Speed</button><button data-k="p50" aria-pressed="false" data-zh="延迟">Latency</button><button data-k="memory" aria-pressed="false" data-zh="显存">Memory</button></div></div>
+<div class="legend"><span id="units"></span><div id="key"></div></div>
+<div id="plot" tabindex="0" aria-label="Trial chart. Use left and right arrows to inspect each round."><svg id="graph" role="img"></svg><div id="tip" hidden></div></div>
+<p id="message"></p>
 </section>
-<section class="cost"><div class="eyebrow">COST MODEL</div><h2>Price per 1M tokens</h2>
-<label for="rate">GPU price in USD per hour</label>
-<input id="rate" type="number" min="0.000001" max="100000" step="any" value="2.00" placeholder="Enter your rate">
+<section class="cost">
+<h2 data-zh="每百万输出 Token 成本">Cost per 1M tokens</h2>
+<label for="rate" data-zh="GPU 每小时单价">GPU hourly rate</label>
+<div class="rate"><span>$</span><input id="rate" aria-label="GPU hourly rate in USD" type="number" min="0.000001" max="100000" step="any" value="2.00" placeholder="—"><span>USD / h</span></div>
 <div id="prices"></div><small id="disclaimer"></small></section>
 </div>
 <section class="detail">
-<div class="row"><h2>Session details</h2><button id="export">↓ &nbsp; Export CSV</button></div>
-<div class="scroll"><table><thead><tr><th>Batch</th><th>Trials</th><th>Tokens/s</th><th>p50 (ms)</th><th>p95 (ms)</th><th>Max sample (MiB)</th></tr></thead><tbody id="data"></tbody></table></div>
-<details><summary>Environment &amp; measurement notes</summary><div id="meta"></div>
-<p>Each trial generates 128 tokens per sequence. Warm throughput includes tokenization and decoding. Batch latency excludes queueing. With ten trials, nearest-rank p95 is the slowest trial. Device memory is sampled after each batch and includes reservations. Load time and provisioning are excluded.</p></details>
+<div class="row"><h2 data-zh="会话数据">Session details</h2><span id="trials" data-zh="30 次测试">30 trials</span></div>
+<div class="scroll"><table><thead><tr><th data-zh="批量">Batch</th><th data-zh="次数">Trials</th><th>Tokens/s</th><th>p50 (ms)</th><th>p95 (ms)</th><th data-zh="显存最大采样值 (MiB)">Max sample (MiB)</th></tr></thead><tbody id="data"></tbody></table></div>
+<details><summary data-zh="运行环境与测量说明">Environment &amp; measurement notes</summary><div id="meta"></div>
+<p data-zh="每条请求生成 128 个 token。吞吐量包含分词和解码，延迟不含排队。每组 10 次测试，最近秩法的 p95 等于最大值。每批运行后采样显存，包含预留空间。计算不含加载和环境创建时间。">Each trial generates 128 tokens per sequence. Throughput includes tokenization and decoding. Batch latency excludes queueing. With ten trials, nearest-rank p95 is the slowest trial. Memory is sampled after each batch and includes reservations. Load time and provisioning are excluded.</p></details>
 </section>
-<footer>AgentBench-GPU &nbsp; / &nbsp; Protocol 1 <span>Open research · MIT</span></footer>
+<footer><span>AgentBench GPU &nbsp; / &nbsp; MIT</span><span data-zh="文件仅在本机处理">Files stay on your device</span></footer>
 </main>
 <script>
 'use strict'
