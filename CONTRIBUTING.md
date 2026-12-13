@@ -9,3 +9,7 @@ A careful replication on one GPU is useful. A failed run with a clear explanatio
 5. For code changes, include a regression test. Keep synthetic examples visibly labeled and separate from measurements.
 
 Please discuss new experimental conditions in an issue before pooling them with the first study.
+
+## Updating the interactive lab
+
+Edit the source in `web/` and run `python3 web/build.py` from the repository root. The build copies the protocol and embeds the exact batch schedule from the Python worker. Commit both source and generated files. Use Node.js 22 with the Python test suite to check cross-runtime agreement. The standalone viewer has no network dependencies. Keep imported filenames and metadata out of analytics and render untrusted strings as text.

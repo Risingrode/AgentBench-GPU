@@ -1,52 +1,817 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AgentBench-GPU | Batching study</title>
-<style>
-*{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1050px;font:17px/1.6 system-ui;color:#172532;background:#f5f6f2}
-header,footer{display:flex;justify-content:space-between;border-bottom:1px solid #bbc5c9;padding:16px 0;flex-wrap:wrap;gap:10px;font:600 14px monospace}
-h1{font-size:clamp(36px,6vw,65px);line-height:1.06;letter-spacing:-.045em;max-width:800px;margin:44px 0 22px}
-aside{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:30px 0}section{background:#122c3f;color:#ebf1f2;padding:20px;border-radius:10px}
-b{display:block;color:#99e4cf;font:500 29px monospace}p{max-width:770px}
-article{padding:24px;background:white;border:1px solid #d1dbd9;border-radius:10px;margin:18px 0}
-input{max-width:100%}input::file-selector-button{border:none;padding:12px 18px;background:#11604f;color:white;border-radius:6px}
-.row{display:grid;grid-template-columns:75px 1fr 108px;align-items:center;margin:12px 0;font:15px monospace}
-i{height:17px;background:#188470}strong{text-align:right}small{display:block;color:#415a6a;overflow-wrap:anywhere}
-h2{line-height:1.2;overflow-wrap:anywhere}a{color:#156250}
-@media(max-width:600px){aside{grid-template-columns:1fr}article{padding:12px}.row{font-size:13px;grid-template-columns:60px 1fr 95px}}
-</style>
-<header>AgentBench-GPU <span>PROTOCOL 01 / PLANNED STUDY</span></header>
-<h1>How far can one GPU go?</h1>
-<p><a href="https://github.com/Risingrode/AgentBench-GPU">AgentBench-GPU on GitHub</a> · Our goal is to help schools, independent researchers and small teams weigh cost against waiting time. We plan to compare two small language models on the same eight coding prompts. Each run changes the number of requests processed together while keeping the output length fixed.</p>
-<aside><section><b>1 · 4 · 8</b>Requests per batch</section><section><b>128</b>Tokens per response</section><section><b>3</b>Sessions per condition</section></aside>
-<h2>Explore a run</h2>
-<p>Select original worker JSON files to compare measured output tokens per second. The viewer processes files locally. No measured GPU results ship with this release.</p>
-<input type="file" id="files" multiple accept=".json" aria-label="Load session JSON">
-<div id="results" aria-live="polite"></div>
-<h2>What the measurements mean</h2>
-<p>The timer covers one complete generation call after warm-up. A batch can improve overall throughput while increasing completion time. Memory readings include reservations and are sampled after each batch. The study does not score answer quality.</p>
-<footer>Independent research · MIT <a href="protocol.txt">Read the protocol</a></footer>
-<script>
-const add=(node,tag,text)=>{const e=document.createElement(tag);e.textContent=text;node.append(e);return e}
-document.querySelector('#files').onchange=async function(){
- const panel=document.querySelector('#results');panel.replaceChildren()
- for(const f of this.files){
-  try{
-   const {meta,rows}=JSON.parse(await f.text())
-   if(rows.length!==30||!meta.model||!meta.gpu)throw Error()
-   const speeds=[1,4,8].map(b=>{
-    const r=rows.filter(x=>x.batch===b)
-    if(r.length!==10||r.some(x=>x.output_tokens!==128*b||!Number.isFinite(x.seconds)||x.seconds<=0))throw Error()
-    return 128*b*10/r.reduce((t,x)=>t+x.seconds,0)
-   })
-   const article=add(panel,'article','')
-   add(article,'h2',meta.gpu+' · Session '+meta.session)
-   add(article,'small',meta.model+' / Output tokens per second')
-   speeds.forEach((speed,i)=>{
-    const row=add(article,'div','');row.className='row';add(row,'span','Batch '+[1,4,8][i])
-    add(row,'i','').style.width=speed/Math.max(...speeds)*100+'%'
-    add(row,'strong',speed.toFixed(2))
-   })
-   add(article,'small','Batch 8 / batch 1 throughput ratio   '+(speeds[2]/speeds[0]).toFixed(2)+'×')
-  }catch{add(panel,'p','Cannot read a complete session from '+f.name)}
- }
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>AgentBench-GPU · Inference lab</title>
+<style>* {
+  box-sizing: border-box;
 }
-</script></html>
+:root {
+  --ink: #102e37;
+  --quiet: #52686e;
+  --line: #d8e1df;
+  --sea: #006f60;
+  --paper: #f4f7f6;
+  --mono: ui-monospace, Consolas, monospace;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.45 Arial,
+    Helvetica,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+header {
+  background: #102e37;
+  color: white;
+}
+nav,
+main {
+  width: min(1120px, 92%);
+  margin: auto;
+}
+nav,
+.nav,
+.brand,
+.row,
+.actions,
+.headline,
+.strip,
+footer,
+.callout {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+nav,
+.headline,
+.row,
+footer {
+  justify-content: space-between;
+}
+nav {
+  min-height: 68px;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+.nav {
+  font-size: 14px;
+  gap: 28px;
+  color: #d5e6e5;
+}
+.brand {
+  font-size: 20px;
+  letter-spacing: -0.8px;
+  font-weight: bold;
+  gap: 7px;
+}
+.brand svg {
+  color: #8feac9;
+}
+.brand span {
+  font: 600 12px var(--mono);
+  color: #93ebcd;
+  letter-spacing: 1px;
+}
+.headline {
+  margin: 38px 0 26px;
+  align-items: flex-end;
+}
+.eyebrow {
+  color: var(--sea);
+  font: 700 12px var(--mono);
+  letter-spacing: 1.7px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(34px, 4vw, 50px);
+  letter-spacing: -2px;
+  line-height: 1.15;
+  margin: 8px 0;
+}
+h2 {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+}
+p,
+small,
+.sub,
+.cap,
+label {
+  color: var(--quiet);
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #c8d5d2;
+  border-radius: 8px;
+  background: white;
+  padding: 10px 14px;
+  max-width: 100%;
+}
+button {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+button:hover {
+  background: #e4f1ec;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #f8ad45;
+}
+.primary {
+  background: var(--sea);
+  color: white;
+  padding: 13px 21px;
+  border: none;
+}
+.primary:hover {
+  background: #035247;
+}
+.strip {
+  padding: 12px 16px;
+  background: #e6edeb;
+  border-radius: 12px;
+  gap: 12px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+#status {
+  background: #fff0cf;
+  color: #7b4703;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-weight: bold;
+}
+#status.real {
+  background: #d4fbec;
+  color: #005648;
+}
+select {
+  max-width: 62%;
+  padding: 6px 9px;
+  font-weight: 600;
+}
+.private {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: 13px;
+}
+.metrics,
+.grid {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0;
+}
+.metrics {
+  grid-template-columns: repeat(3, 1fr);
+}
+.grid {
+  grid-template-columns: 1.95fr 1fr;
+}
+.metrics > div,
+section {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 15px;
+  padding: 23px 26px;
+}
+.metrics > div:first-child {
+  background: #103a41;
+  color: white;
+  border-color: #103a41;
+}
+.metrics > div:first-child :is(.cap, small) {
+  color: #d2e6e5;
+}
+.metrics > div:first-child strong {
+  color: #95f2d2;
+}
+.cap,
+label {
+  font-size: 14px;
+  font-weight: 600;
+}
+strong {
+  display: block;
+  font-size: 36px;
+  letter-spacing: -1.5px;
+  margin: 6px 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+small,
+.sub {
+  font-size: 13px;
+}
+.sub {
+  margin: 6px 0;
+}
+#tabs {
+  display: flex;
+  gap: 2px;
+  background: var(--paper);
+  padding: 4px;
+  border-radius: 9px;
+}
+#tabs button {
+  font-size: 13px;
+  background: transparent;
+  border: 0;
+  padding: 7px 10px;
+  color: var(--quiet);
+}
+#tabs [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #16333124;
+  color: var(--sea);
+}
+#bars {
+  margin: 29px 0;
+  display: grid;
+  gap: 26px;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 65px 1fr 95px;
+  align-items: center;
+  font-size: 14px;
+  gap: 10px;
+}
+.track {
+  border-radius: 4px;
+  background: #eff3f2;
+  height: 24px;
+  overflow: hidden;
+}
+.fill {
+  height: 100%;
+  border-radius: 4px;
+  background: #568c91;
+}
+.bar:nth-child(2) .fill {
+  background: #138573;
+}
+.bar:last-child .fill {
+  background: #005f52;
+}
+.value {
+  font: 600 15px var(--mono);
+  text-align: right;
+}
+.callout {
+  background: #eaf6f1;
+  color: #135c50;
+  font-size: 14px;
+  line-height: 1.5;
+  border-radius: 8px;
+  padding: 13px 16px;
+}
+.cost h2 {
+  margin: 7px 0 15px;
+}
+.cost label {
+  font-size: 13px;
+}
+#rate {
+  display: block;
+  width: 100%;
+  margin: 5px 0 12px;
+  padding: 8px 10px;
+  font-family: var(--mono);
+}
+#prices .row {
+  font-size: 14px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+#disclaimer {
+  display: block;
+  margin-top: 12px;
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+  margin: 14px 0;
+}
+td,
+th {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  background: var(--paper);
+  font-size: 13px;
+  color: var(--quiet);
+}
+td {
+  font-family: var(--mono);
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+details {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+  color: var(--sea);
+  font-weight: bold;
+}
+details p,
+#meta {
+  margin: 14px 0;
+}
+#meta {
+  font: 13px/1.7 var(--mono);
+  white-space: pre-wrap;
+}
+footer {
+  font-size: 13px;
+  color: var(--quiet);
+  padding: 22px 0 36px;
+}
+.visually {
+  position: absolute;
+  clip-path: inset(100%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#error {
+  padding: 13px;
+  background: #ffe9e2;
+  color: #862b0b;
+  margin-bottom: 12px;
+  border-radius: 9px;
+}
+@media (max-width: 880px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .metrics > div,
+  section {
+    padding: 18px;
+  }
+  .private {
+    display: none;
+  }
+  .headline {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .metrics {
+    gap: 8px;
+  }
+  strong {
+    font-size: 28px;
+  }
+}
+@media (max-width: 620px) {
+  .nav {
+    gap: 10px;
+    font-size: 12px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .brand svg {
+    width: 24px;
+  }
+  .headline {
+    margin: 24px 0 16px;
+  }
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+  .metrics > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 14px 16px;
+  }
+  .metrics strong {
+    grid-column: 2;
+    grid-row: 1/3;
+    margin: 0;
+  }
+  .strip select {
+    width: 100%;
+    max-width: 100%;
+  }
+  .chart > .row {
+    align-items: start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bar {
+    grid-template-columns: 52px 1fr 80px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .value {
+    font-size: 13px;
+  }
+  footer {
+    font-size: 11px;
+  }
+  .detail h2 {
+    font-size: 17px;
+  }
+  .detail button {
+    padding: 8px;
+  }
+  .metrics small {
+    font-size: 12px;
+  }
+}
+</style></head>
+<body>
+<header><nav><a class="brand" href="https://github.com/Risingrode/AgentBench-GPU"><svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true"><path d="M1 29 15 3h6L7 29zm10 0L22 9l3 6-7 14zm11 0 5-10 6 10z" fill="currentColor"/></svg>AgentBench<span>GPU</span></a>
+<div class="nav"><a href="https://github.com/Risingrode/AgentBench-GPU/blob/main/PROTOCOL.md">Protocol ↗</a><a href="https://github.com/Risingrode/AgentBench-GPU">GitHub ↗</a></div></nav></header>
+<main>
+<div class="headline"><div><div class="eyebrow">01 &nbsp; / &nbsp; INFERENCE LAB</div>
+<h1>Batch size explorer</h1>
+<p>Compare throughput, waiting time and cost on a single GPU.</p></div>
+<div class="actions"><button id="reset" hidden>View demo</button><button id="upload" class="primary">↑ &nbsp; Load JSON</button>
+<input type="file" id="files" accept=".json,application/json" multiple hidden></div></div>
+<div id="error" role="alert" hidden></div>
+<div class="strip"><span id="status">Synthetic demo</span><label class="visually" for="runs">Choose session</label><select id="runs"></select><span class="private">Files stay on this device</span></div>
+<div class="metrics">
+<div><div class="cap">Throughput ratio</div><strong id="ratio"></strong><small>Batch 8 vs. batch 1</small></div>
+<div><div class="cap">Median latency change</div><strong id="delta"></strong><small>Batch 8 minus batch 1</small></div>
+<div><div class="cap">Paired median</div><strong id="paired"></strong><small id="replicas"></small></div>
+</div>
+<div class="grid">
+<section class="chart">
+<div class="row"><h2 id="chartTitle">Throughput</h2><div id="tabs"><button data-k="speed" aria-pressed="true">Speed</button><button data-k="p50" aria-pressed="false">Latency</button><button data-k="memory" aria-pressed="false">Memory</button></div></div>
+<p class="sub" id="units"></p>
+<div id="bars" aria-live="polite"></div>
+<div class="callout" id="message"></div>
+</section>
+<section class="cost"><div class="eyebrow">COST MODEL</div><h2>Price per 1M tokens</h2>
+<label for="rate">GPU price in USD per hour</label>
+<input id="rate" type="number" min="0.000001" max="100000" step="any" value="2.00" placeholder="Enter your rate">
+<div id="prices"></div><small id="disclaimer"></small></section>
+</div>
+<section class="detail">
+<div class="row"><h2>Session details</h2><button id="export">↓ &nbsp; Export CSV</button></div>
+<div class="scroll"><table><thead><tr><th>Batch</th><th>Trials</th><th>Tokens/s</th><th>p50 (ms)</th><th>p95 (ms)</th><th>Max sample (MiB)</th></tr></thead><tbody id="data"></tbody></table></div>
+<details><summary>Environment &amp; measurement notes</summary><div id="meta"></div>
+<p>Each trial generates 128 tokens per sequence. Warm throughput includes tokenization and decoding. Batch latency excludes queueing. With ten trials, nearest-rank p95 is the slowest trial. Device memory is sampled after each batch and includes reservations. Load time and provisioning are excluded.</p></details>
+</section>
+<footer>AgentBench-GPU &nbsp; / &nbsp; Protocol 1 <span>Open research · MIT</span></footer>
+</main>
+<script>
+'use strict'
+const plan = {"models": ["Qwen/Qwen2.5-Coder-1.5B-Instruct", "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"], "orders": {"1": [1, 4, 8, 8, 1, 4, 4, 8, 1, 4, 1, 8, 8, 1, 4, 8, 1, 4, 4, 1, 8, 8, 4, 1, 8, 4, 1, 1, 8, 4], "2": [4, 8, 1, 8, 4, 1, 8, 4, 1, 1, 8, 4, 8, 4, 1, 4, 8, 1, 8, 1, 4, 4, 1, 8, 1, 8, 4, 8, 1, 4], "3": [8, 4, 1, 8, 4, 1, 4, 1, 8, 8, 1, 4, 8, 1, 4, 8, 4, 1, 8, 4, 1, 8, 1, 4, 1, 8, 4, 8, 4, 1]}}
+function validateRun({ meta: m, rows }, plan) {
+  if (
+    !m ||
+    !plan.models.includes(m.model) ||
+    ![1, 2, 3].includes(m.session) ||
+    !Array.isArray(rows) ||
+    rows.length !== 30
+  )
+    throw Error("Expected a complete Protocol 1 session with 30 batches.");
+  if (
+    !["gpu", "driver", "vllm", "torch", "cuda", "dtype"].every(
+      (k) => typeof m[k] === "string" && m[k].trim() && m[k].length <= 160,
+    ) ||
+    typeof m.revision !== "string" ||
+    typeof m.worker_sha256 !== "string" ||
+    !/^[a-f0-9]{40}$/.test(m.revision) ||
+    !/^[a-f0-9]{64}$/.test(m.worker_sha256) ||
+    !Number.isSafeInteger(m.total_mib) ||
+    m.total_mib <= 0
+  )
+    throw Error("Missing hardware, revision or runtime metadata.");
+  rows.forEach((r, i) => {
+    const rep = Math.floor(i / 3),
+      b = plan.orders[m.session][i];
+    if (
+      r.repeat !== rep ||
+      r.batch !== b ||
+      !Array.isArray(r.prompts) ||
+      r.prompts.length !== b ||
+      r.prompts.some((p, j) => p !== (rep + j) % 8) ||
+      r.output_tokens !== 128 * b ||
+      !Number.isSafeInteger(r.input_tokens) ||
+      r.input_tokens <= 0 ||
+      !Number.isFinite(r.seconds) ||
+      r.seconds <= 0 ||
+      !Number.isSafeInteger(r.used_mib) ||
+      r.used_mib <= 0 ||
+      r.used_mib > m.total_mib
+    )
+      throw Error("Invalid measurement or schedule at row " + (i + 1) + ".");
+  });
+}
+
+function checkCollection(runs, plan) {
+  const seen = new Set(),
+    versions = new Map();
+  for (const run of runs) {
+    validateRun(run, plan);
+    const m = run.meta,
+      key = JSON.stringify([m.gpu, m.model]);
+    const stack = JSON.stringify([
+      m.revision,
+      m.worker_sha256,
+      m.driver,
+      m.total_mib,
+      m.vllm,
+      m.torch,
+      m.cuda,
+      m.dtype,
+    ]);
+    if (versions.has(key) && versions.get(key) !== stack)
+      throw Error(
+        "Hardware or software differs within one model and GPU. Import each configuration separately.",
+      );
+    if (seen.has(key + m.session))
+      throw Error("Duplicate session. Select only one copy of each run.");
+    versions.set(key, stack);
+    seen.add(key + m.session);
+  }
+}
+
+function stats(rows, rate) {
+  return [1, 4, 8].map((batch) => {
+    const sample = rows.filter((r) => r.batch === batch);
+    const times = sample.map((r) => r.seconds * 1000).sort((a, b) => a - b);
+    const speed =
+      sample.reduce((s, r) => s + r.output_tokens, 0) /
+      sample.reduce((s, r) => s + r.seconds, 0);
+    return {
+      batch,
+      speed,
+      p50: (times[4] + times[5]) / 2,
+      p95: times[9],
+      memory: Math.max(...sample.map((r) => r.used_mib)),
+      cost: rate > 0 ? (rate * 1e6) / (3600 * speed) : null,
+      times,
+    };
+  });
+}
+
+function pairedMedian(runs, current) {
+  const group = runs.filter(
+    (r) =>
+      r.meta.model === current.meta.model && r.meta.gpu === current.meta.gpu,
+  );
+  const ratios = group
+    .map((r) => {
+      const s = stats(r.rows);
+      return s[2].speed / s[0].speed;
+    })
+    .sort((a, b) => a - b);
+  return ratios.length === 3 ? ratios[1] : null;
+}
+
+function csvCell(v) {
+  let s = String(v ?? "");
+  if (/^\s*[=+@-]/.test(s)) s = "'" + s;
+  return '"' + s.replaceAll('"', '""') + '"';
+}
+if (typeof module !== "undefined")
+  module.exports = { stats, checkCollection, pairedMedian, csvCell };
+
+const el = (id) => document.getElementById(id);
+const fmt = (v, d = 2) =>
+  v.toLocaleString("en-US", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+function add(parent, tag, text = "", cls = "") {
+  const node = document.createElement(tag);
+  node.className = cls;
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+const sample = {
+  meta: { model: "Example model", gpu: "Simulated GPU", session: 1 },
+  rows: plan.orders[1].map((batch, i) => ({
+    batch,
+    output_tokens: 128 * batch,
+    seconds:
+      { 1: 1.1, 4: 1.8, 8: 2.5 }[batch] * (1 + (((i * 7) % 13) - 6) * 0.009),
+    used_mib: 6000 + batch * 410 + (i % 4) * 8,
+  })),
+};
+let runs = [sample],
+  metric = "speed";
+const definitions = {
+  speed: ["Throughput", "Output tokens per second · Higher is faster", 2],
+  p50: ["Batch latency", "Median milliseconds per batch · Lower is faster", 1],
+  memory: [
+    "Device memory",
+    "Maximum post-batch sample in MiB · Includes reservations",
+    0,
+  ],
+};
+const current = () => runs[Number(el("runs").value)];
+function hourly() {
+  const v = el("rate");
+  return v.validity.valid && v.valueAsNumber > 0 ? v.valueAsNumber : null;
+}
+function render() {
+  const run = current(),
+    m = run.meta,
+    demo = run === sample;
+  const rate = hourly(),
+    data = stats(run.rows, rate);
+  const ratio = data[2].speed / data[0].speed,
+    latency = data[2].p50 - data[0].p50;
+  el("ratio").textContent = fmt(ratio) + "×";
+  el("delta").textContent = (latency > 0 ? "+" : "") + fmt(latency, 0) + " ms";
+  const paired = pairedMedian(runs, run);
+  el("paired").textContent = paired === null ? "—" : fmt(paired) + "×";
+  const count = runs.filter(
+    (r) => r.meta.gpu === m.gpu && r.meta.model === m.model,
+  ).length;
+  el("replicas").textContent = count + " of 3 matched sessions";
+  const [title, units, digits] = definitions[metric];
+  el("chartTitle").textContent = title;
+  el("units").textContent = units;
+  for (const id of ["bars", "prices", "data"]) el(id).replaceChildren();
+  for (const s of data) {
+    const row = add(el("bars"), "div", "", "bar");
+    add(row, "span", "Batch " + s.batch);
+    const track = add(row, "div", "", "track");
+    add(track, "div", "", "fill").style.width =
+      (100 * s[metric]) / Math.max(...data.map((d) => d[metric])) + "%";
+    add(row, "span", fmt(s[metric], digits), "value");
+    const price = add(el("prices"), "div", "", "row");
+    add(price, "span", "Batch " + s.batch);
+    add(price, "span", s.cost === null ? "—" : "$" + fmt(s.cost, 3), "value");
+    const tr = add(el("data"), "tr");
+    for (const v of [
+      s.batch,
+      10,
+      fmt(s.speed),
+      fmt(s.p50),
+      fmt(s.p95),
+      fmt(s.memory, 0),
+    ])
+      add(tr, "td", v);
+  }
+  el("disclaimer").textContent =
+    (rate === null
+      ? "Enter a positive rate to estimate cost. "
+      : demo
+        ? "Illustrative rate. "
+        : "") + "Warm GPU time only. Excludes startup, CPU and storage.";
+  el("message").textContent =
+    (demo ? "Simulated example. " : "") +
+    "Batch 8 delivers " +
+    fmt(ratio) +
+    "× the throughput of batch 1. Its median batch time is " +
+    fmt(data[2].p50 / 1000) +
+    " s versus " +
+    fmt(data[0].p50 / 1000) +
+    " s.";
+  el("meta").textContent = demo
+    ? "Illustrative data generated locally. No GPU was used."
+    : [
+        "gpu",
+        "model",
+        "revision",
+        "worker_sha256",
+        "driver",
+        "torch",
+        "vllm",
+        "cuda",
+        "dtype",
+        "session",
+      ]
+        .map((k) => k + "  " + m[k])
+        .join("\n");
+}
+function load(next) {
+  runs = next;
+  const demo = runs[0] === sample;
+  el("runs").replaceChildren();
+  runs.forEach(({ meta: m }, i) => {
+    const item = add(
+      el("runs"),
+      "option",
+      m.gpu + "  /  " + m.model + "  /  Session " + m.session,
+    );
+    item.value = i;
+  });
+  el("rate").value = demo ? "2.00" : "";
+  el("reset").hidden = demo;
+  el("status").className = demo ? "" : "real";
+  el("status").textContent = demo ? "Synthetic demo" : "Local import";
+  el("error").hidden = true;
+  render();
+}
+el("upload").onclick = () => el("files").click();
+el("files").onchange = async function () {
+  const files = Array.from(this.files);
+  this.value = "";
+  if (!files.length) return;
+  try {
+    if (files.length > 100 || files.some((f) => f.size > 512 * 1024))
+      throw Error("Select up to 100 JSON files, each under 512 KiB.");
+    const next = await Promise.all(
+      files.map(async (f) => JSON.parse(await f.text())),
+    );
+    checkCollection(next, plan);
+    load(next);
+  } catch (err) {
+    el("error").textContent =
+      "Import cancelled. " +
+      (err instanceof SyntaxError ? "Invalid JSON." : err.message) +
+      " The previous selection is unchanged.";
+    el("error").hidden = false;
+  }
+};
+el("runs").onchange = () => {
+  el("rate").value = "";
+  render();
+};
+el("rate").oninput = render;
+el("reset").onclick = () => load([sample]);
+for (const b of el("tabs").children)
+  b.onclick = () => {
+    metric = b.dataset.k;
+    for (const other of el("tabs").children)
+      other.setAttribute("aria-pressed", String(other === b));
+    render();
+  };
+el("export").onclick = () => {
+  const run = current(),
+    m = run.meta,
+    demo = run === sample;
+  const lines = [
+    [
+      "source",
+      "gpu",
+      "model",
+      "revision",
+      "session",
+      "batch",
+      "n",
+      "output_tokens_s",
+      "p50_ms",
+      "p95_ms",
+      "max_sampled_mib",
+      "hourly_usd",
+      "usd_per_million_warm",
+    ],
+  ];
+  for (const s of stats(run.rows, hourly()))
+    lines.push([
+      demo ? "SYNTHETIC" : "IMPORTED",
+      m.gpu,
+      m.model,
+      m.revision,
+      m.session,
+      s.batch,
+      10,
+      s.speed,
+      s.p50,
+      s.p95,
+      s.memory,
+      hourly(),
+      s.cost,
+    ]);
+  const csv = lines.map((l) => l.map(csvCell).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = demo ? "SYNTHETIC-demo.csv" : "session-" + m.session + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+load([sample]);
+
+</script></body></html>

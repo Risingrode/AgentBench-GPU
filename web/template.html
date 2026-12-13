@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>AgentBench-GPU · Inference lab</title>
+<style>/*STYLE*/</style></head>
+<body>
+<header><nav><a class="brand" href="https://github.com/Risingrode/AgentBench-GPU"><svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true"><path d="M1 29 15 3h6L7 29zm10 0L22 9l3 6-7 14zm11 0 5-10 6 10z" fill="currentColor"/></svg>AgentBench<span>GPU</span></a>
+<div class="nav"><a href="https://github.com/Risingrode/AgentBench-GPU/blob/main/PROTOCOL.md">Protocol ↗</a><a href="https://github.com/Risingrode/AgentBench-GPU">GitHub ↗</a></div></nav></header>
+<main>
+<div class="headline"><div><div class="eyebrow">01 &nbsp; / &nbsp; INFERENCE LAB</div>
+<h1>Batch size explorer</h1>
+<p>Compare throughput, waiting time and cost on a single GPU.</p></div>
+<div class="actions"><button id="reset" hidden>View demo</button><button id="upload" class="primary">↑ &nbsp; Load JSON</button>
+<input type="file" id="files" accept=".json,application/json" multiple hidden></div></div>
+<div id="error" role="alert" hidden></div>
+<div class="strip"><span id="status">Synthetic demo</span><label class="visually" for="runs">Choose session</label><select id="runs"></select><span class="private">Files stay on this device</span></div>
+<div class="metrics">
+<div><div class="cap">Throughput ratio</div><strong id="ratio"></strong><small>Batch 8 vs. batch 1</small></div>
+<div><div class="cap">Median latency change</div><strong id="delta"></strong><small>Batch 8 minus batch 1</small></div>
+<div><div class="cap">Paired median</div><strong id="paired"></strong><small id="replicas"></small></div>
+</div>
+<div class="grid">
+<section class="chart">
+<div class="row"><h2 id="chartTitle">Throughput</h2><div id="tabs"><button data-k="speed" aria-pressed="true">Speed</button><button data-k="p50" aria-pressed="false">Latency</button><button data-k="memory" aria-pressed="false">Memory</button></div></div>
+<p class="sub" id="units"></p>
+<div id="bars" aria-live="polite"></div>
+<div class="callout" id="message"></div>
+</section>
+<section class="cost"><div class="eyebrow">COST MODEL</div><h2>Price per 1M tokens</h2>
+<label for="rate">GPU price in USD per hour</label>
+<input id="rate" type="number" min="0.000001" max="100000" step="any" value="2.00" placeholder="Enter your rate">
+<div id="prices"></div><small id="disclaimer"></small></section>
+</div>
+<section class="detail">
+<div class="row"><h2>Session details</h2><button id="export">↓ &nbsp; Export CSV</button></div>
+<div class="scroll"><table><thead><tr><th>Batch</th><th>Trials</th><th>Tokens/s</th><th>p50 (ms)</th><th>p95 (ms)</th><th>Max sample (MiB)</th></tr></thead><tbody id="data"></tbody></table></div>
+<details><summary>Environment &amp; measurement notes</summary><div id="meta"></div>
+<p>Each trial generates 128 tokens per sequence. Warm throughput includes tokenization and decoding. Batch latency excludes queueing. With ten trials, nearest-rank p95 is the slowest trial. Device memory is sampled after each batch and includes reservations. Load time and provisioning are excluded.</p></details>
+</section>
+<footer>AgentBench-GPU &nbsp; / &nbsp; Protocol 1 <span>Open research · MIT</span></footer>
+</main>
+<script>
+'use strict'
+const plan = /*PLAN*/
+/*CORE*/
+/*APP*/
+</script></body></html>
