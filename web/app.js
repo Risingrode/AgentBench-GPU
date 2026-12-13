@@ -11,17 +11,18 @@ function add(parent, tag, text = "", cls = "") {
   parent.append(node);
   return node;
 }
-const sample = {
-  meta: { model: "Example model", gpu: "Simulated GPU", session: 1 },
-  rows: plan.orders[1].map((batch, i) => ({
+const demos = [1, 2, 3].map((session) => ({
+  meta: { model: "Example model", gpu: "Simulated GPU", session },
+  rows: plan.orders[session].map((batch, i) => ({
     batch,
     output_tokens: 128 * batch,
     seconds:
-      { 1: 1.1, 4: 1.8, 8: 2.5 }[batch] * (1 + (((i * 7) % 13) - 6) * 0.009),
+      { 1: 1.1, 4: 1.8, 8: 2.5 }[batch] *
+      (1 + (((i * 7 + session * 3) % 13) - 6) * 0.009),
     used_mib: 6000 + batch * 410 + (i % 4) * 8,
   })),
-};
-let runs = [sample],
+}));
+let runs = demos,
   metric = "speed";
 const definitions = {
   speed: ["Throughput", "Output tokens per second · Higher is faster", 2],
@@ -40,7 +41,7 @@ function hourly() {
 function render() {
   const run = current(),
     m = run.meta,
-    demo = run === sample;
+    demo = demos.includes(run);
   const rate = hourly(),
     data = stats(run.rows, rate);
   const ratio = data[2].speed / data[0].speed,
@@ -112,7 +113,7 @@ function render() {
 }
 function load(next) {
   runs = next;
-  const demo = runs[0] === sample;
+  const demo = runs === demos;
   el("runs").replaceChildren();
   runs.forEach(({ meta: m }, i) => {
     const item = add(
@@ -155,7 +156,7 @@ el("runs").onchange = () => {
   render();
 };
 el("rate").oninput = render;
-el("reset").onclick = () => load([sample]);
+el("reset").onclick = () => load(demos);
 for (const b of el("tabs").children)
   b.onclick = () => {
     metric = b.dataset.k;
@@ -166,7 +167,7 @@ for (const b of el("tabs").children)
 el("export").onclick = () => {
   const run = current(),
     m = run.meta,
-    demo = run === sample;
+    demo = demos.includes(run);
   const lines = [
     [
       "source",
@@ -207,4 +208,4 @@ el("export").onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-load([sample]);
+load(demos);
