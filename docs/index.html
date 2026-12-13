@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentBench-GPU | Batching study</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1050px;font:17px/1.6 system-ui;color:#172532;background:#f5f6f2}
+header,footer{display:flex;justify-content:space-between;border-bottom:1px solid #bbc5c9;padding:16px 0;flex-wrap:wrap;gap:10px;font:600 14px monospace}
+h1{font-size:clamp(36px,6vw,65px);line-height:1.06;letter-spacing:-.045em;max-width:800px;margin:44px 0 22px}
+aside{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:30px 0}section{background:#122c3f;color:#ebf1f2;padding:20px;border-radius:10px}
+b{display:block;color:#99e4cf;font:500 29px monospace}p{max-width:770px}
+article{padding:24px;background:white;border:1px solid #d1dbd9;border-radius:10px;margin:18px 0}
+input{max-width:100%}input::file-selector-button{border:none;padding:12px 18px;background:#11604f;color:white;border-radius:6px}
+.row{display:grid;grid-template-columns:75px 1fr 108px;align-items:center;margin:12px 0;font:15px monospace}
+i{height:17px;background:#188470}strong{text-align:right}small{display:block;color:#415a6a;overflow-wrap:anywhere}
+h2{line-height:1.2;overflow-wrap:anywhere}a{color:#156250}
+@media(max-width:600px){aside{grid-template-columns:1fr}article{padding:12px}.row{font-size:13px;grid-template-columns:60px 1fr 95px}}
+</style>
+<header>AgentBench-GPU <span>PROTOCOL 01 / PLANNED STUDY</span></header>
+<h1>How far can one GPU go?</h1>
+<p><a href="https://github.com/Risingrode/AgentBench-GPU">AgentBench-GPU on GitHub</a> · Our goal is to help schools, independent researchers and small teams weigh cost against waiting time. We plan to compare two small language models on the same eight coding prompts. Each run changes the number of requests processed together while keeping the output length fixed.</p>
+<aside><section><b>1 · 4 · 8</b>Requests per batch</section><section><b>128</b>Tokens per response</section><section><b>3</b>Sessions per condition</section></aside>
+<h2>Explore a run</h2>
+<p>Select original worker JSON files to compare measured output tokens per second. The viewer processes files locally. No measured GPU results ship with this release.</p>
+<input type="file" id="files" multiple accept=".json" aria-label="Load session JSON">
+<div id="results" aria-live="polite"></div>
+<h2>What the measurements mean</h2>
+<p>The timer covers one complete generation call after warm-up. A batch can improve overall throughput while increasing completion time. Memory readings include reservations and are sampled after each batch. The study does not score answer quality.</p>
+<footer>Independent research · MIT <a href="protocol.txt">Read the protocol</a></footer>
+<script>
+const add=(node,tag,text)=>{const e=document.createElement(tag);e.textContent=text;node.append(e);return e}
+document.querySelector('#files').onchange=async function(){
+ const panel=document.querySelector('#results');panel.replaceChildren()
+ for(const f of this.files){
+  try{
+   const {meta,rows}=JSON.parse(await f.text())
+   if(rows.length!==30||!meta.model||!meta.gpu)throw Error()
+   const speeds=[1,4,8].map(b=>{
+    const r=rows.filter(x=>x.batch===b)
+    if(r.length!==10||r.some(x=>x.output_tokens!==128*b||!Number.isFinite(x.seconds)||x.seconds<=0))throw Error()
+    return 128*b*10/r.reduce((t,x)=>t+x.seconds,0)
+   })
+   const article=add(panel,'article','')
+   add(article,'h2',meta.gpu+' · Session '+meta.session)
+   add(article,'small',meta.model+' / Output tokens per second')
+   speeds.forEach((speed,i)=>{
+    const row=add(article,'div','');row.className='row';add(row,'span','Batch '+[1,4,8][i])
+    add(row,'i','').style.width=speed/Math.max(...speeds)*100+'%'
+    add(row,'strong',speed.toFixed(2))
+   })
+   add(article,'small','Batch 8 / batch 1 throughput ratio   '+(speeds[2]/speeds[0]).toFixed(2)+'×')
+  }catch{add(panel,'p','Cannot read a complete session from '+f.name)}
+ }
+}
+</script></html>
